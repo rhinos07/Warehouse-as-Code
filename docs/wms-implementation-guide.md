@@ -18,8 +18,8 @@ are a **configuration layer**, not a running system. Nothing in them
 executes. Every one of their READMEs says, in some form, "runtime state
 doesn't live here." A WMS built against this family is the piece that
 *does* live there: it reads their (compiled) output and owns everything
-they explicitly declare out of scope — live inventory, live order status,
-task assignment and execution, wave/batch planning.
+they explicitly declare out of scope — the item master, live inventory,
+live order status, task assignment and execution, wave/batch planning.
 
 [`WMS-POC`](https://github.com/rhinos07/WMS-POC) is the one existing
 reference implementation of this pattern — deliberately small (an
@@ -33,7 +33,7 @@ points at the exact file in `WMS-POC` that demonstrates a pattern.
 Building a conforming WMS means implementing all five of these:
 
 1. Import and interpret `Topology-as-Code`'s **compiled** structure and movement rules.
-2. Resolve `MasterData-as-Code` item references and apply its lifecycle/sourcing rules.
+2. Hold your own item master in the shape `MasterData-as-Code` defines, and apply its lifecycle/sourcing rules.
 3. Drive `OrderOrchestration-as-Code`'s order/sub-order state machine — the core engine.
 4. Execute `Allocation-as-Code`'s search configuration against your **own** live inventory.
 5. Own everything none of the four repos model (§7) and check what none of them cross-validate (§8).
@@ -115,10 +115,23 @@ That id is the hook your order engine uses to apply inventory side effects
 
 ## 4. MasterData-as-Code: resolving items
 
-Same pattern as topology: consume `MasterData-as-Code/tools/compile.py`'s
-output, which already resolves `default_uom` inheritance (an item's own
-value, falling back to its category's `default_attributes.default_uom`)
-— don't re-derive that yourself.
+**The item master is yours, not the repo's**
+([ADR-0002](adr/0002-item-master-belongs-to-the-runtime-system.md)).
+`MasterData-as-Code` defines the item *structure*: the schemas, the
+catalogs and the category level with its defaults. The items in it are
+examples that make the structure executable. Your WMS (or the ERP behind
+it) is the system of record for real items.
+
+The contract is the shape of an item: `schemas/item.schema.json` on the
+authoring side, and the output of `MasterData-as-Code/tools/compile.py`
+on the resolved side. That output already resolves `default_uom`
+inheritance (an item's own value, falling back to its category's
+`default_attributes.default_uom`) — apply the same resolution to your own
+items rather than inventing another. Import the catalogs and categories
+from the repo; do not import the example items into a production system.
+
+If you can export your item master in the compiled shape, the per-item
+consistency rules of §8 run unchanged against your real items.
 
 Build an item resolver: `item_id -> {dimensions, weight, hazmat_classes,
 default_uom, tracking, owner, storage_condition}`, plus the packaging
@@ -138,7 +151,8 @@ order intake (§8), and to interpret quantities/UOM at pick and putaway
 time.
 
 `sourcing.yaml` and `lifecycle.yaml` (season windows, active/discontinued,
-substitution) are rules your WMS has to **apply**, not just store — e.g.
+substitution) define the shape of per-item rules; the values belong to
+your item master. They are rules your WMS has to **apply**, not just store — e.g.
 redirect an order line for a discontinued item to its declared substitute
 at fulfillment time. The repo only declares that a substitution rule
 exists; nothing in it executes the substitution.
@@ -273,6 +287,12 @@ steps, each a zone plus a `placement_strategy` (`NEXT_EMPTY`,
   (optional `planned_qty`) for a zone **without** fixed places; also wins
   over the area-level `replenishment_strategy`.
 
+The entries of both assignment files in the repo, and rules scoped by
+`applies_to.item_id`, are **examples**: they are keyed by example items.
+Real fixed-bin and area assignments are item master data and live in your
+system (ADR-0002); the repo defines their shape and their precedence over
+the area-level strategy.
+
 Whether quantity found across multiple steps becomes a single pick or
 several sub-orders is `OrderOrchestration-as-Code`'s `split_rule`
 concern, not Allocation's. Keep that boundary in your own architecture
@@ -280,6 +300,8 @@ too — don't let the search executor make splitting decisions.
 
 ## 7. What you own outright
 
+- The item master, and the fixed-bin and area assignments keyed by real
+  items (§4, §6).
 None of the four repos model these; your WMS is the only place they can
 live:
 
@@ -310,9 +332,9 @@ composition and these ids, in CI on every change and daily:
 | Order-type targets (`target_override`, `order_target_override`, `spawn_target`, …) | Topology door/work_center/activity_area of the buildings the order type serves | yes |
 | `workflow_trigger.trigger` | Topology `elements/process_types.yaml` | yes |
 | Allocation `zone.id`, `storage_point` | Topology storage_type/activity_area/storage_point of the same-named building | yes |
-| Allocation `item_id`, `category`, `owner` | MasterData company | yes |
+| Allocation `item_id`, `category`, `owner` | MasterData company | yes (`item_id`: example items only) |
 | `order-position.material_request.item_id` (live orders) | MasterData items | no - runtime data; check at order intake |
-| Consistency rules R1–R12 (e.g. FEFO on an item without tracked expiry) | MasterData / Topology | not yet (Warehouse-as-Code backlog C1a) |
+| Consistency rules R1–R12 (e.g. FEFO on an item without tracked expiry) | MasterData / Topology | yes; the rules that need item data (all except R4, R5, R7) against the example items only |
 
 Your import/deploy pipeline should still run the same checks against the
 exact revisions it imports, and add **reachability** where §3 says it

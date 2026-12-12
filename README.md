@@ -33,9 +33,10 @@ own home here.
 |---|---|---|
 | Physical warehouse structure (storage points, lanes, WCS, movement/replenishment rules) | Modeled | [`Topology-as-Code`](https://github.com/rhinos07/Topology-as-Code) |
 | Order splitting & fulfillment orchestration (order/sub-order lineage, split/completion rules, order-target vs. movement-target) | Modeled | [`OrderOrchestration-as-Code`](https://github.com/rhinos07/OrderOrchestration-as-Code) |
-| Item/article master data (item master, packaging/UOM hierarchy, sourcing & lifecycle) | Modeled | [`MasterData-as-Code`](https://github.com/rhinos07/MasterData-as-Code) |
+| Item structure (item schema, packaging/UOM hierarchy, tracking, sourcing & lifecycle rules; with example items) | Modeled | [`MasterData-as-Code`](https://github.com/rhinos07/MasterData-as-Code) |
 | Stock search / allocation strategy (search-zone sequence, selection strategy e.g. FIFO/FEFO/LIFO, constraints) | Modeled | [`Allocation-as-Code`](https://github.com/rhinos07/Allocation-as-Code) |
-| Putaway destination determination (putaway rule, placement strategy, owner zones, fixed-bin assignment) | Modeled | [`Allocation-as-Code`](https://github.com/rhinos07/Allocation-as-Code) |
+| Putaway destination determination (putaway rule, placement strategy, owner zones, shape of fixed-bin assignments) | Modeled | [`Allocation-as-Code`](https://github.com/rhinos07/Allocation-as-Code) |
+| Item master (the real articles, and what is keyed by them: fixed-bin and area assignments per item) | Deliberately out of scope everywhere ([ADR-0002](docs/adr/0002-item-master-belongs-to-the-runtime-system.md)) | Runtime WMS/ERP system |
 | Inventory / stock state (on-hand, reservations, which storage_point/batch a search actually resolved to) | Not modeled | - |
 | Wave / batch planning | Not modeled | - |
 | Task execution (`ExecutionTask`/`FulfillmentResult` - the runtime instantiation of a `process_type`/`movement_rule.trigger`) | Deliberately out of scope everywhere | Runtime WMS/WES system, not a "-as-Code" repo |
@@ -88,7 +89,7 @@ that *are* modeled declaratively:
 Both repos define *which* named process/workflow should happen and
 *when* it's triggered - never the live task queue, its assignment to a
 resource, its progress, or its outcome. That state lives entirely in
-the runtime WMS/WES system (here, KCC), changes continuously, and has
+the runtime WMS/WES system, changes continuously, and has
 no meaningful "desired state" to diff against - so it stays out of
 scope in every sibling repo, not just unmodeled by omission.
 
@@ -129,7 +130,9 @@ commit (`docs/backlog.md` C1b). These references are checked per site by
   `load_unit_request.load_unit_type`.
 - `item_id`, category, owner (owned by `MasterData-as-Code`) - referenced
   by `OrderOrchestration-as-Code`'s `material_request.item_id` and
-  `Allocation-as-Code`'s `applies_to`.
+  `Allocation-as-Code`'s `applies_to`. The item ids in the repos are
+  example items; the real item master belongs to the runtime system
+  (ADR-0002).
 
 ## Architecture Decisions
 
@@ -141,6 +144,9 @@ same reason the Domain Map above lives here.
   separates human-authored intent, the compiled machine contract, and
   vendor extensions into distinct layers, so strictness at the WMS
   boundary and openness at the authoring surface stop competing.
+- [ADR-0002: The item master belongs to the runtime system](docs/adr/0002-item-master-belongs-to-the-runtime-system.md) -
+  the specification owns the item structure and example items; real
+  items, and the assignments keyed by them, live in the WMS/ERP.
 
 ## Standards Crosswalk
 

@@ -40,12 +40,12 @@ eine eigene Frage:
 | Baustein | Beantwortet die Frage | In einfachen Worten |
 |---|---|---|
 | **Topology-as-Code** | Wie ist unser Lager aufgebaut? | Regale, Gänge, Automatikzellen (z. B. ein AutoStore-Raster), Türen – und welche Warenbewegungen zwischen welchen Bereichen grundsätzlich erlaubt sind. Außerdem die Regalstatik (was ein Feld und ein Fachboden tragen dürfen), die Reihenfolge der Wege durch die Gänge und die Prüfcodes auf den Platzetiketten. |
-| **MasterData-as-Code** | Was lagern wir überhaupt? | Welche Artikel es gibt, wie sie verpackt sind (Stück → Karton → Palette), ihre Barcodes, ob Charge, Mindesthaltbarkeitsdatum oder Seriennummer erfasst werden müssen, wie sie gelagert werden müssen (normal, gekühlt, tiefgekühlt), wem der Bestand gehört, wer sie liefert, ob sie saisonal oder auslaufend sind. |
+| **MasterData-as-Code** | Wie sieht ein Artikel aus? | Welche Angaben ein Artikel tragen muss: wie er verpackt ist (Stück → Karton → Palette), seine Barcodes, ob Charge, Mindesthaltbarkeitsdatum oder Seriennummer erfasst werden müssen, wie er gelagert werden muss (normal, gekühlt, tiefgekühlt), wem der Bestand gehört, wer ihn liefert, ob er saisonal oder auslaufend ist. Die enthaltenen Artikel sind Beispiele; der echte Artikelstamm liegt im laufenden System. |
 | **OrderOrchestration-as-Code** | Wie wird ein Auftrag abgearbeitet? | Nach welchen Regeln ein eingehender Auftrag in Teilaufträge zerlegt wird, was passieren muss, damit er als erledigt gilt – und was bei fehlender Ware geschieht (nachliefern, Vorhandenes liefern, warten oder die Position stornieren). |
-| **Allocation-as-Code** | Wo schauen wir zuerst nach, wenn wir Ware brauchen – und wohin kommt neue Ware? | In welcher Reihenfolge Lagerbereiche nach passendem Bestand durchsucht werden und nach welchem Prinzip ausgewählt wird (z. B. älteste Haltbarkeit zuerst). Außerdem die Einlagerregeln für ankommende Ware, Bereiche, die einem Bestandseigentümer vorbehalten sind, feste Kommissionierplätze je Artikel und Sollmengen je Artikel und Bereich. |
+| **Allocation-as-Code** | Wo schauen wir zuerst nach, wenn wir Ware brauchen – und wohin kommt neue Ware? | In welcher Reihenfolge Lagerbereiche nach passendem Bestand durchsucht werden und nach welchem Prinzip ausgewählt wird (z. B. älteste Haltbarkeit zuerst). Außerdem die Einlagerregeln für ankommende Ware, Bereiche, die einem Bestandseigentümer vorbehalten sind, und die Form von festen Kommissionierplätzen und Sollmengen je Artikel und Bereich (mit Beispielen; die echten Zuordnungen liegen im laufenden System). |
 
 Diese vier Bausteine bauen aufeinander auf. Ein Auftrag (Orchestrierung)
-braucht einen Artikel (Stammdaten), der irgendwo im Lager gesucht wird
+braucht einen Artikel (beschrieben durch die Artikelstruktur), der irgendwo im Lager gesucht wird
 (Allocation), und die Ware bewegt sich anschließend entlang der erlaubten
 Wege durch das physische Lager (Topologie):
 
@@ -118,7 +118,7 @@ automatisch geprüft wird, bevor sie im laufenden System ankommt:
 - Lagerbedingungen je Bereich (normal, gekühlt, tiefgekühlt), damit
   Kühlware nur in Kühlbereiche geplant wird.
 
-**Die Artikel (MasterData)**
+**Die Artikel (MasterData)** – je Artikelkategorie, gezeigt an Beispielartikeln
 - Verpackungsstufen mit Barcodes und dem Ladungsträger je Stufe.
 - Ob Charge, Mindesthaltbarkeitsdatum oder Seriennummer erfasst werden
   müssen, und die Mindestrestlaufzeit beim Wareneingang.
@@ -144,12 +144,12 @@ automatisch geprüft wird, bevor sie im laufenden System ankommt:
 
 Jeder Baustein wird für sich gepflegt. Ein kurzes **Standort-Manifest** je
 Standort (in diesem Repo) sagt, welche Teile zusammengehören: welcher
-Lageraufbau, welche Artikelstammdaten, welche Auftragsarten – und welches
+Lageraufbau, welche Artikelstruktur, welche Auftragsarten – und welches
 Gebäude jede Auftragsart bedient.
 
 Jede Änderung wird dann automatisch über alle vier Bausteine geprüft, zum
 Beispiel: Gibt es jedes Ziel, das eine Auftragsart nennt, in ihrem
-Gebäude? Gibt es jeden Artikel, den eine Regel nennt, in den Stammdaten?
+Gebäude? Gibt es jeden Beispielartikel, den eine Regel nennt, in den Artikeldefinitionen?
 Diese Prüfung läuft zusätzlich einmal täglich, weil eine Änderung in einem
 Baustein einen anderen brechen kann, ohne dass dort jemand etwas ändert.
 
@@ -164,8 +164,10 @@ unterschiedlichen Personen:
   welcher Reihenfolge Bestand gesucht wird) ändern sich häufig, weil
   Logistikplanung darauf reagiert – dafür ist die Prüfung bewusst
   lockerer.
-- **Artikelstammdaten** ändern sich pro neuem Produkt, aber ihre
-  grundsätzliche Form bleibt stabil.
+- **Die Artikelstruktur** (welche Angaben ein Artikel trägt, und die
+  Regeln je Artikelkategorie) ändert sich selten. Die Artikel selbst
+  ändern sich pro neuem Produkt – deshalb liegen sie im laufenden System,
+  nicht hier.
 
 Diese Trennung ist bewusst so gewählt, dass niemand versehentlich eine
 seltene, folgenreiche Änderung (z. B. an der Lagerstruktur) mit einer
@@ -176,6 +178,8 @@ alltäglichen Änderung (z. B. einer neuen Such-Regel) vermischt.
 Genau wie ein Bauplan nicht zeigt, wer heute durch welche Tür geht, zeigen
 diese Repos **nicht**:
 
+- den echten Artikelstamm (hier stehen nur die Artikelstruktur und
+  einige Beispielartikel),
 - den tatsächlichen aktuellen Lagerbestand,
 - laufende, echte Aufträge und ihren Live-Status,
 - welche konkrete Aufgabe gerade welchem Mitarbeiter oder Fahrzeug
@@ -196,11 +200,11 @@ Repos. Das ist eine bewusste Entscheidung, keine Lücke.
   nirgends in dieser Repo-Familie abgebildet.
 - Die **Wellen-/Batch-Planung** (wie mehrere Aufträge gebündelt
   abgearbeitet werden) ist noch gar nicht angefasst.
-- Der automatische Abgleich prüft, ob Verweise existieren (siehe oben).
-  Tiefere Konsistenzregeln – z. B. "ein Artikel, der gekühlt gelagert
-  werden muss, darf nicht in einen normal temperierten Bereich
-  eingelagert werden" – sind aufgeschrieben, werden aber noch nicht
-  geprüft.
+- Der automatische Abgleich prüft auch tiefere Konsistenzregeln – z. B.
+  "ein Artikel, der gekühlt gelagert werden muss, darf nicht in einen
+  normal temperierten Bereich eingelagert werden". Bisher prüft er sie
+  nur gegen die Beispielartikel; für einen echten Standort braucht es
+  einen Export des echten Artikelstamms aus dem laufenden System.
 - Aufgeschrieben und bewusst zurückgestellt, bis es einen konkreten
   Bedarf gibt: Betriebsart je Richtung (nur Einlagern / nur Auslagern, im
   Betrieb umschaltbar), das Inventurverfahren, ABC-Klassifizierung,
