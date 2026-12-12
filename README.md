@@ -89,7 +89,7 @@ that *are* modeled declaratively:
 Both repos define *which* named process/workflow should happen and
 *when* it's triggered - never the live task queue, its assignment to a
 resource, its progress, or its outcome. That state lives entirely in
-the runtime WMS/WES system (here, KCC), changes continuously, and has
+the runtime WMS/WES system, changes continuously, and has
 no meaningful "desired state" to diff against - so it stays out of
 scope in every sibling repo, not just unmodeled by omission.
 

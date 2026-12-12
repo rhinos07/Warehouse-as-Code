@@ -280,7 +280,7 @@ Not work yet — each needs a call before anything is built.
   | Storage area by class | Topology `section.abc_classes: ["A"]` instead of free `access_frequency` | The area states which classes it is meant for |
 
   Open: ABC only, or XYZ (demand variability) too? Is the class per
-  warehouse or per client/item in KCC? Precedence position? Related:
+  warehouse or per client/item in the runtime WMS? Precedence position? Related:
   `area_assignments` (Allocation) and D7 (cycle counting often uses the
   ABC class for the count interval).
 - **D9 — Bills of material / kits.** *Deferred until a kitting or VAS
