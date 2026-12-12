@@ -148,6 +148,13 @@ same reason the Domain Map above lives here.
   the specification owns the item structure and example items; real
   items, and the assignments keyed by them, live in the WMS/ERP.
 
+## Coverage Matrix
+
+[`docs/coverage-matrix.md`](docs/coverage-matrix.md) lists every entity of
+the four repos with its contract source and data-flow direction. It is
+the specification side of a coverage matrix: an adapter team fills in
+the columns for one target WMS.
+
 ## Standards Crosswalk
 
 [`docs/standards-crosswalk.md`](docs/standards-crosswalk.md) (draft) maps

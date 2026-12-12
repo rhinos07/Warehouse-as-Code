@@ -187,6 +187,34 @@ Real defects a runtime hits, not modelling preferences.
   `route_aisle`, …) are extensible without a schema change. Still open:
   sidecars for the other three repos, following ADR-0001.
 
+- **C5 — Compiled contract for the other three repos.** Only
+  `Topology-as-Code` has a compiled artifact with content hash, import
+  policy and plan step. `MasterData-as-Code` compiles items only, per
+  category, without hash or plan; `OrderOrchestration-as-Code` and
+  `Allocation-as-Code` have no compiled form. A runtime or adapter must
+  read their authoring YAML, which the implementation guide advises
+  against for Topology. Source:
+  [`coverage-matrix.md`](coverage-matrix.md) finding 1.
+- **C6 — Catalogs are in no compiled artifact.** The Topology artifact
+  refers to catalog ids (`load_unit_type`, `storage_technology`, ...)
+  that it does not carry; 18 catalog entities must be read from
+  `elements/`. Coverage matrix finding 2.
+- **C7 — Contract shape for packaging, sourcing and lifecycle.** ADR-0002
+  makes the compiled item the interface contract for an export of a real
+  item master. The compiled item has no packaging hierarchy, barcodes,
+  sourcing or lifecycle values. Coverage matrix finding 3.
+- **C8 — Version pins in the site manifest.** A manifest names paths in
+  the sibling repos but no commit or tag; `check_sites.py` runs against
+  the current `main` of each. A site is therefore not reproducible. The
+  pinned catalog copies (C1b) already show the mechanism.
+- **C9 — Conformance test suite.** JSON Schema fixes the form of a rule,
+  not its behaviour. Today the behaviour is defined by `WMS-POC` and by
+  reference code such as `Allocation-as-Code/tools/precedence.py`. A
+  second runtime can read "FEFO with a shelf-life floor" differently.
+  Needed: test cases of the form *configuration + stock + order →
+  expected decision*, independent of any runtime. For a vendor-neutral
+  specification this is the precondition for a second implementation.
+
 ## D. Open decisions
 
 Not work yet — each needs a call before anything is built.
@@ -345,6 +373,29 @@ Not work yet — each needs a call before anything is built.
     address ports?
   - Does it overlap with reporting points (is a port a reporting point
     without a controller)?
+
+- **D13 — Two `hazmat_classes` catalogs.** `Topology-as-Code` and
+  `MasterData-as-Code` each own a catalog of that name; Topology's
+  `catalog_sources.yaml` pins three other catalogs but not this one.
+  Decide the owner, then pin the copy (same pattern as D1a). Coverage
+  matrix finding 8.
+- **D14 — Are real stock owners specification or runtime data?** Left
+  open by ADR-0002. Owners are few and rules scope on them, which speaks
+  for the specification; the customers of a logistics service provider
+  change like master data, which speaks for the runtime. Related: D5.
+- **D15 — Proof of vendor neutrality.** One adapter by the authors of
+  the specification shows that the specification fits that product, not
+  that it is neutral. Proposal: fill in
+  [`coverage-matrix.md`](coverage-matrix.md) for a second, different
+  target on paper (myWMS is open source and already the reference for
+  several terms). Every finding then needs the decision "general WMS
+  concept → core schema" or "property of one product → L3 extension".
+- **D16 — Four repos or one.** The split is justified by different
+  change frequencies and reviewers; directories with code owners in one
+  repo give the same separation. The cost of the split is on record:
+  vocabulary drift (A2), facility ids that had to be aligned, a daily cross-repo
+  check, pinned catalog copies, and C8. No change proposed now; decide
+  before a third party is asked to adopt the family.
 
 ## E. Unmodeled domains
 
