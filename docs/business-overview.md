@@ -38,12 +38,12 @@ The overall "map" is split into four areas. Each answers its own question:
 | Building block | Answers the question | In plain terms |
 |---|---|---|
 | **Topology-as-Code** | How is our warehouse laid out? | Racks, aisles, automation cells (e.g. an AutoStore grid), doors – and which goods movements between which areas are allowed at all. Also the rack statics (how much a bay and a shelf may carry), the travel order through the aisles and the check codes on the location labels. |
-| **MasterData-as-Code** | What do we actually stock? | Which items exist, how they're packaged (piece → case → pallet), their barcodes, whether lot, best-before date or serial number must be recorded, how they must be stored (ambient, chilled, frozen), who owns the stock, who supplies them, whether they're seasonal or being discontinued. |
+| **MasterData-as-Code** | What does an item look like? | Which facts an item must carry: how it's packaged (piece → case → pallet), its barcodes, whether lot, best-before date or serial number must be recorded, how it must be stored (ambient, chilled, frozen), who owns the stock, who supplies it, whether it's seasonal or being discontinued. The items in it are examples; the real item list lives in the running system. |
 | **OrderOrchestration-as-Code** | How does an order get worked through? | The rules for how an incoming order gets broken into sub-orders, what has to happen for it to count as done – and what happens when stock is missing (deliver later, deliver what's there, wait, or cancel the line). |
-| **Allocation-as-Code** | Where do we look first when we need stock – and where does new stock go? | The order in which warehouse areas get searched for matching stock and the principle used to pick among matches (e.g. oldest shelf life first). Also the putaway rules for arriving goods, areas reserved for one stock owner, fixed pick locations per item, and target quantities per item and area. |
+| **Allocation-as-Code** | Where do we look first when we need stock – and where does new stock go? | The order in which warehouse areas get searched for matching stock and the principle used to pick among matches (e.g. oldest shelf life first). Also the putaway rules for arriving goods, areas reserved for one stock owner, and the form of fixed pick locations and target quantities per item and area (with examples; the real assignments live in the running system). |
 
 These four building blocks build on each other. An order (orchestration)
-needs an item (master data), which gets searched for somewhere in the
+needs an item (described by the item structure), which gets searched for somewhere in the
 warehouse (allocation), and the goods then move along the allowed paths
 through the physical warehouse (topology):
 
@@ -115,7 +115,7 @@ that gets checked automatically before it reaches the live system:
 - Storage conditions per area (ambient, chilled, frozen), so cold goods
   can only be planned into cold areas.
 
-**The items (MasterData)**
+**The items (MasterData)** – per item category, shown on example items
 - Packaging levels with barcodes and the load carrier used per level.
 - Whether lot, best-before date or serial number must be captured, and
   minimum remaining shelf life at goods receipt.
@@ -139,12 +139,12 @@ that gets checked automatically before it reaches the live system:
 
 Each building block is maintained on its own. A short **site manifest**
 per location (in this repo) says which parts belong together: which
-warehouse layout, which item master, which order types – and which
+warehouse layout, which item structure, which order types – and which
 building each order type serves.
 
 Every change is then checked automatically across all four building
 blocks, for example: does every target an order type names exist in its
-building? Does every item a rule mentions exist in the item master? This
+building? Does every example item a rule mentions exist in the item definitions? This
 check also runs once a day, because a change in one building block can
 break another without anyone touching it.
 
@@ -158,8 +158,9 @@ different people:
 - **The process rules** (e.g. how an order gets split, or in what order
   stock gets searched) change often, because logistics planning reacts to
   them – so review is deliberately looser.
-- **Item master data** changes per new product, but its basic shape stays
-  stable.
+- **The item structure** (which facts an item carries, and the rules per
+  item category) changes rarely. The items themselves change per new
+  product – which is why they live in the running system, not here.
 
 This separation is deliberate, so nobody accidentally mixes a rare,
 consequential change (e.g. to the warehouse structure) with an everyday
@@ -170,6 +171,8 @@ one (e.g. a new search rule).
 Just like a blueprint doesn't show who walks through which door today,
 these repos do **not** show:
 
+- the real item list (only the item structure and a few example items
+  are here),
 - the actual current warehouse stock,
 - live, real orders and their current status,
 - which concrete task is currently assigned to which worker or vehicle,
@@ -188,10 +191,11 @@ in these repos. That's a deliberate decision, not a gap.
   isn't captured anywhere in this repo family, by design.
 - **Wave/batch planning** (how multiple orders get bundled and worked
   through together) hasn't been touched at all yet.
-- The automatic cross-check checks that references exist (see above).
-  Deeper consistency rules – e.g. "an item that must be stored chilled
-  must not be put away into an ambient area" – are written down but not
-  checked yet.
+- The automatic cross-check also checks deeper consistency rules – e.g.
+  "an item that must be stored chilled must not be put away into an
+  ambient area". So far it checks them against the example items only;
+  checking a real site needs an export of the real item list from the
+  running system.
 - Recorded and deliberately deferred until there is a concrete need:
   operating mode per direction (inbound only / outbound only, a live
   switch), the inventory procedure, ABC classification, bills of material
